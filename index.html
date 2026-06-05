@@ -1,0 +1,1156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Consult Assistant</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #f0f4f8;
+      color: #1a202c;
+      min-height: 100vh;
+    }
+
+    header {
+      background: #2b6cb0;
+      color: white;
+      padding: 16px 20px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    }
+
+    header h1 { font-size: 1.1rem; font-weight: 600; flex: 1; }
+
+    .back-btn {
+      background: none;
+      border: none;
+      color: white;
+      font-size: 1.4rem;
+      cursor: pointer;
+      padding: 4px 8px;
+      border-radius: 6px;
+      line-height: 1;
+    }
+    .back-btn:hover { background: rgba(255,255,255,0.2); }
+
+    main { padding: 16px; max-width: 640px; margin: 0 auto; }
+
+    .page { display: none; }
+    .page.active { display: block; }
+
+    /* Specialist grid */
+    .specialist-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    .specialist-card {
+      background: white;
+      border-radius: 12px;
+      padding: 20px 12px;
+      text-align: center;
+      cursor: pointer;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+      border: 2px solid transparent;
+      transition: all 0.15s;
+      user-select: none;
+    }
+    .specialist-card:active { transform: scale(0.97); }
+    .specialist-card:hover { border-color: #2b6cb0; box-shadow: 0 4px 12px rgba(43,108,176,0.2); }
+    .specialist-card .icon { font-size: 2rem; margin-bottom: 8px; }
+    .specialist-card .name { font-size: 0.82rem; font-weight: 600; color: #2d3748; line-height: 1.3; }
+
+    /* Case list */
+    .case-list { display: flex; flex-direction: column; gap: 10px; }
+
+    .case-card {
+      background: white;
+      border-radius: 10px;
+      padding: 16px 20px;
+      cursor: pointer;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border: 2px solid transparent;
+      transition: all 0.15s;
+      user-select: none;
+    }
+    .case-card:hover { border-color: #2b6cb0; }
+    .case-card:active { transform: scale(0.98); }
+    .case-card .case-name { font-weight: 600; font-size: 0.95rem; }
+    .case-card .case-count { font-size: 0.78rem; color: #718096; margin-top: 2px; }
+    .case-card .arrow { color: #a0aec0; font-size: 1.3rem; }
+
+    /* Checklist */
+    .checklist-header {
+      background: white;
+      border-radius: 10px;
+      padding: 12px 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .progress-bar-wrap {
+      background: #e2e8f0;
+      border-radius: 4px;
+      height: 8px;
+      flex: 1;
+    }
+    .progress-bar {
+      background: #38a169;
+      height: 8px;
+      border-radius: 4px;
+      transition: width 0.3s ease;
+      min-width: 0;
+    }
+
+    .progress-text { font-size: 0.82rem; color: #718096; white-space: nowrap; font-weight: 600; }
+
+    .reset-btn {
+      background: #e53e3e;
+      color: white;
+      border: none;
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .reset-btn:hover { background: #c53030; }
+
+    .checklist-items { display: flex; flex-direction: column; gap: 8px; }
+
+    .checklist-item {
+      background: white;
+      border-radius: 10px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+      cursor: pointer;
+      transition: background 0.15s;
+      border: 2px solid transparent;
+    }
+    .checklist-item.checked { background: #f0fff4; border-color: #c6f6d5; }
+    .checklist-item:active { transform: scale(0.99); }
+
+    .checklist-item input[type="checkbox"] {
+      width: 22px;
+      height: 22px;
+      margin-top: 1px;
+      cursor: pointer;
+      accent-color: #38a169;
+      flex-shrink: 0;
+    }
+
+    .item-text { font-size: 0.9rem; line-height: 1.4; font-weight: 500; }
+    .item-text.done { text-decoration: line-through; color: #a0aec0; font-weight: 400; }
+    .item-note { font-size: 0.78rem; color: #718096; margin-top: 3px; line-height: 1.3; }
+    .item-note.done { color: #cbd5e0; }
+
+    .all-done {
+      background: #38a169;
+      color: white;
+      border-radius: 10px;
+      padding: 18px;
+      text-align: center;
+      margin-top: 16px;
+      font-weight: 700;
+      font-size: 1rem;
+      display: none;
+      box-shadow: 0 4px 12px rgba(56,161,105,0.3);
+    }
+
+    .section-heading {
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #a0aec0;
+      padding: 8px 4px 2px;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <button class="back-btn" id="backBtn" style="display:none" onclick="goBack()">‹</button>
+  <h1 id="headerTitle">Consult Assistant</h1>
+</header>
+
+<main>
+  <div class="page active" id="pageSpecialists">
+    <div class="specialist-grid" id="specialistGrid"></div>
+  </div>
+
+  <div class="page" id="pageCases">
+    <div class="case-list" id="caseList"></div>
+  </div>
+
+  <div class="page" id="pageChecklist">
+    <div class="checklist-header">
+      <div class="progress-bar-wrap">
+        <div class="progress-bar" id="progressBar" style="width:0%"></div>
+      </div>
+      <span class="progress-text" id="progressText">0/0</span>
+      <button class="reset-btn" onclick="resetChecklist()">Reset</button>
+    </div>
+    <div class="checklist-items" id="checklistItems"></div>
+    <div class="all-done" id="allDone">✓ Ready to consult!</div>
+  </div>
+</main>
+
+<script>
+const DATA = {
+  "Med": {
+    icon: "🫀",
+    cases: {
+      "ACS / Chest Pain": { items: [
+        { t: "Chief complaint & onset time", n: "Exact time — critical for STEMI door-to-balloon" },
+        { t: "Pain character (SOCRATES)", n: "Site, onset, character, radiation, associations, time, exacerbating, severity" },
+        { t: "Radiation pattern", n: "Jaw, left arm, back, epigastric" },
+        { t: "Associated symptoms", n: "Diaphoresis, dyspnea, nausea/vomiting, palpitation, syncope" },
+        { t: "Vital signs", n: "BP both arms, HR, RR, SpO2" },
+        { t: "12-lead ECG result", n: "ST changes, new LBBB, Q waves, reciprocal" },
+        { t: "High-sensitivity troponin", n: "Serial: baseline + 1h or 3h algorithm" },
+        { t: "Prior cardiac history", n: "Prior MI, PCI/CABG, HF, arrhythmia" },
+        { t: "Cardiac risk factors", n: "DM, HT, dyslipidemia, smoking, family hx" },
+        { t: "Current medications", n: "Antiplatelets, anticoagulants, nitrates, beta-blockers" },
+        { t: "Allergies", n: "Aspirin, heparin, contrast dye" },
+        { t: "CXR result", n: "Cardiomegaly, pulmonary edema, wide mediastinum" },
+        { t: "Electrolytes + renal function", n: "K, Na, Cr, BUN" },
+        { t: "Last oral intake", n: "For potential cath lab / procedure" },
+      ]},
+      "Heart Failure / Dyspnea": { items: [
+        { t: "Onset and duration of dyspnea" },
+        { t: "Orthopnea / PND", n: "Number of pillows" },
+        { t: "Peripheral edema", n: "Bilateral? Pitting? Level?" },
+        { t: "Recent weight gain" },
+        { t: "Vital signs + SpO2" },
+        { t: "CXR result", n: "Pulmonary edema, pleural effusion, cardiomegaly" },
+        { t: "Prior HF + EF known?", n: "HFrEF vs HFpEF, last echo result" },
+        { t: "BNP / NT-proBNP" },
+        { t: "Renal function (Cr, BUN)" },
+        { t: "Electrolytes (K, Na)", n: "Critical before diuretics" },
+        { t: "Current HF medications", n: "Diuretics, ACEi/ARB, beta-blocker, MRA, SGLT2i" },
+        { t: "Precipitating factor", n: "ACS, AF, infection, medication non-compliance, dietary" },
+        { t: "Urine output trend" },
+      ]},
+      "Sepsis / Infection": { items: [
+        { t: "Source of infection identified?", n: "Lung, UTI, abdomen, skin, line, bone" },
+        { t: "Vital signs + qSOFA score" },
+        { t: "Fever duration + temperature peak" },
+        { t: "Blood cultures drawn?", n: "Before antibiotics if <45 min delay" },
+        { t: "Antibiotics given?", n: "Agent, dose, time of first dose — within 1h" },
+        { t: "Lactate level", n: "≥2 mmol/L = sepsis; ≥4 = septic shock" },
+        { t: "WBC + differential, procalcitonin" },
+        { t: "Renal function + urine output" },
+        { t: "IV fluid resuscitation given", n: "Volume, type, hemodynamic response" },
+        { t: "Vasopressor needed?", n: "If MAP <65 despite fluids" },
+        { t: "Immunocompromised?", n: "HIV, steroids, chemo, DM, asplenia" },
+        { t: "SOFA score" },
+      ]},
+      "DKA / Hyperglycemic Crisis": { items: [
+        { t: "Known DM?", n: "Type 1 or 2, duration, usual insulin" },
+        { t: "Blood glucose level" },
+        { t: "ABG result", n: "pH, HCO3, pCO2 — severity of acidosis" },
+        { t: "Anion gap", n: "Na − (Cl + HCO3)" },
+        { t: "Serum/urine ketones" },
+        { t: "Electrolytes (K critical)", n: "K must be >3.5 before starting insulin" },
+        { t: "Precipitating factor", n: "Infection, missed insulin, new DM diagnosis" },
+        { t: "Fluid resuscitation given", n: "Volume, rate" },
+        { t: "Insulin drip started?", n: "Dose, rate" },
+        { t: "Mental status / GCS" },
+        { t: "Renal function (Cr)" },
+        { t: "Osmolality (if HHS suspected)" },
+      ]},
+      "Hypertensive Emergency": { items: [
+        { t: "BP both arms, serial readings" },
+        { t: "End-organ damage?", n: "Brain, heart, kidney, retina, aorta" },
+        { t: "Neurological symptoms", n: "Headache, vision change, focal deficit, seizure" },
+        { t: "Chest or back pain" },
+        { t: "Urine output + creatinine" },
+        { t: "12-lead ECG" },
+        { t: "CXR result" },
+        { t: "Fundoscopy if available" },
+        { t: "Known hypertension?", n: "Duration, usual BP, medication compliance" },
+        { t: "Current antihypertensives" },
+        { t: "IV antihypertensive given?", n: "Agent, target BP reduction rate" },
+      ]},
+    }
+  },
+
+  "Ped": {
+    icon: "👶",
+    cases: {
+      "Fever / Sepsis": { items: [
+        { t: "Age and weight" },
+        { t: "Temperature + duration of fever" },
+        { t: "Immunization status", n: "Hib, pneumococcal, meningococcal" },
+        { t: "Source of infection identified?" },
+        { t: "Vital signs including RR + SpO2" },
+        { t: "Toxic appearance?" },
+        { t: "Meningeal signs?" },
+        { t: "Petechiae / purpura?" },
+        { t: "WBC + differential, CRP, procalcitonin" },
+        { t: "Blood culture drawn?" },
+        { t: "Urinalysis + urine culture" },
+        { t: "Fluid bolus given?", n: "Volume, response" },
+        { t: "Antibiotics given?", n: "Agent, dose, time" },
+      ]},
+      "Respiratory Distress": { items: [
+        { t: "Age and weight" },
+        { t: "SpO2, RR, work of breathing", n: "Nasal flaring, retractions, grunting" },
+        { t: "Onset and duration" },
+        { t: "Wheeze, stridor, or crackles?" },
+        { t: "Prior episodes / asthma diagnosis" },
+        { t: "CXR result" },
+        { t: "Nebulization given?", n: "Agent, number of doses, response" },
+        { t: "Steroids given?" },
+        { t: "Recent viral illness / URI" },
+        { t: "Immunization (pertussis, Hib)" },
+      ]},
+      "Seizure": { items: [
+        { t: "Age and weight" },
+        { t: "Seizure type and duration" },
+        { t: "Febrile or afebrile?" },
+        { t: "First seizure or known epilepsy?" },
+        { t: "Current AED medications" },
+        { t: "Post-ictal state / current GCS" },
+        { t: "Blood glucose" },
+        { t: "Electrolytes (Na, Ca, Mg)" },
+        { t: "Medications given to abort seizure", n: "Benzo type, dose, route, time" },
+        { t: "Prior neurological history?" },
+      ]},
+      "Dehydration / Gastroenteritis": { items: [
+        { t: "Age and weight (current vs recent)" },
+        { t: "Duration of vomiting/diarrhea" },
+        { t: "Last oral intake" },
+        { t: "Last urine void time" },
+        { t: "Dehydration severity", n: "Mild/mod/severe: eyes, fontanelle, skin turgor, mucosa, cap refill" },
+        { t: "Vital signs" },
+        { t: "Blood in stool?" },
+        { t: "Electrolytes if mod/severe" },
+        { t: "IV/NGT fluid given?", n: "Volume, rate" },
+      ]},
+    }
+  },
+
+  "Gyne": {
+    icon: "🩺",
+    cases: {
+      "Ectopic Pregnancy": { items: [
+        { t: "LMP and cycle regularity" },
+        { t: "Urine/serum β-hCG level" },
+        { t: "Gestational age estimate" },
+        { t: "Pelvic ultrasound result", n: "IUP seen? Adnexal mass? Free fluid in pelvis?" },
+        { t: "Pain location and character" },
+        { t: "Vaginal bleeding present?" },
+        { t: "Vital signs — hemodynamically stable?" },
+        { t: "Prior ectopic, PID, tubal surgery, IUD?" },
+        { t: "Hb / Hct" },
+        { t: "Blood type + crossmatch" },
+        { t: "IV access established" },
+      ]},
+      "PID / Tubo-ovarian Abscess": { items: [
+        { t: "Duration of symptoms" },
+        { t: "Fever + temperature" },
+        { t: "Cervical motion tenderness" },
+        { t: "Adnexal tenderness / mass" },
+        { t: "Vaginal discharge character" },
+        { t: "Cervical swab / culture sent?" },
+        { t: "Pelvic US result", n: "TOA vs simple PID" },
+        { t: "WBC, CRP" },
+        { t: "Pregnancy test result" },
+        { t: "STI risk / sexual history" },
+        { t: "Antibiotics started?", n: "Agent, coverage" },
+      ]},
+      "Ovarian Torsion": { items: [
+        { t: "Onset of pain — sudden?" },
+        { t: "Pain character and location" },
+        { t: "Nausea/vomiting associated?" },
+        { t: "Pelvic US with Doppler result", n: "Ovarian blood flow present? Enlarged ovary?" },
+        { t: "Prior ovarian cyst known?" },
+        { t: "Pregnancy test" },
+        { t: "Vital signs" },
+        { t: "WBC" },
+        { t: "Last oral intake (surgical urgency)" },
+      ]},
+      "Abnormal Uterine Bleeding": { items: [
+        { t: "Bleeding duration and volume", n: "Pads/tampons per day, clots?" },
+        { t: "LMP" },
+        { t: "Pregnancy test" },
+        { t: "Hb / Hct" },
+        { t: "Vital signs, hemodynamically stable?" },
+        { t: "Coagulation profile if indicated" },
+        { t: "Pelvic US result" },
+        { t: "Current medications", n: "Anticoagulants, OCP, IUD, HRT" },
+        { t: "Prior bleeding history?" },
+      ]},
+    }
+  },
+
+  "Surgery": {
+    icon: "🔪",
+    cases: {
+      "Acute Abdomen": { items: [
+        { t: "Location + character of pain" },
+        { t: "Onset — sudden or gradual?" },
+        { t: "Peritoneal signs?", n: "Guarding, rigidity, rebound tenderness" },
+        { t: "Bowel sounds" },
+        { t: "Last bowel movement / flatus" },
+        { t: "Nausea/vomiting" },
+        { t: "Fever" },
+        { t: "Vital signs" },
+        { t: "WBC + differential" },
+        { t: "Lipase / amylase" },
+        { t: "LFTs + bilirubin" },
+        { t: "CT abdomen/pelvis result" },
+        { t: "Urinalysis (rule out ureteric colic)" },
+        { t: "Pregnancy test (if female)" },
+        { t: "Last oral intake" },
+      ]},
+      "Appendicitis": { items: [
+        { t: "Pain onset + migration to RLQ?" },
+        { t: "Anorexia / nausea / vomiting" },
+        { t: "Fever" },
+        { t: "McBurney's tenderness, Rovsing's, psoas signs" },
+        { t: "Alvarado score" },
+        { t: "WBC + CRP" },
+        { t: "CT abdomen/pelvis result", n: "Or US if pediatric/pregnant" },
+        { t: "Pregnancy test (if female)" },
+        { t: "Antibiotics given?" },
+        { t: "Last oral intake" },
+      ]},
+      "Bowel Obstruction": { items: [
+        { t: "Onset and duration" },
+        { t: "Vomiting — bilious or feculent?" },
+        { t: "Last flatus / bowel movement" },
+        { t: "Prior abdominal surgeries", n: "Adhesion risk" },
+        { t: "Abdominal distension" },
+        { t: "Bowel sounds — high-pitched or absent?" },
+        { t: "CT abdomen result", n: "Level, closed loop, ischemia?" },
+        { t: "Electrolytes + renal function" },
+        { t: "NG tube placed?" },
+        { t: "IV fluids running" },
+      ]},
+      "Cholecystitis / Biliary": { items: [
+        { t: "RUQ pain onset and character" },
+        { t: "Murphy's sign" },
+        { t: "Fever" },
+        { t: "Jaundice?" },
+        { t: "LFTs + bilirubin" },
+        { t: "WBC + CRP" },
+        { t: "Lipase" },
+        { t: "Abdominal US result", n: "Stones, wall thickening, pericholecystic fluid, CBD diameter" },
+        { t: "Antibiotics given?" },
+        { t: "Last oral intake" },
+        { t: "Prior biliary episodes?" },
+      ]},
+    }
+  },
+
+  "Orthopedic": {
+    icon: "🦴",
+    cases: {
+      "Fracture": { items: [
+        { t: "Mechanism of injury" },
+        { t: "Fracture site + X-ray result", n: "Type, displacement, angulation" },
+        { t: "Open or closed?" },
+        { t: "Neurovascular status distal", n: "Sensation, motor, pulse, capillary refill" },
+        { t: "Skin integrity at site" },
+        { t: "Splinted / immobilized?" },
+        { t: "Time of injury" },
+        { t: "Last tetanus (if open wound)" },
+        { t: "Antibiotics given?", n: "Open fracture: within 1h" },
+        { t: "Last oral intake" },
+      ]},
+      "Dislocation": { items: [
+        { t: "Joint involved" },
+        { t: "Mechanism of injury" },
+        { t: "X-ray result", n: "Pre-reduction — associated fracture?" },
+        { t: "Neurovascular check distal", n: "Axillary nerve for shoulder, peroneal for knee" },
+        { t: "Time of injury" },
+        { t: "Reduction attempted in ED?" },
+        { t: "Post-reduction neuro + X-ray check" },
+        { t: "Prior dislocation same joint?" },
+      ]},
+      "Compartment Syndrome": { items: [
+        { t: "Mechanism / triggering event" },
+        { t: "6 P's assessment", n: "Pain, pressure, paralysis, paresthesia, pallor, pulselessness" },
+        { t: "Pain with passive stretch?" },
+        { t: "Compartment pressure measured?", n: ">30 mmHg or delta <30 mmHg from diastolic" },
+        { t: "Time of onset" },
+        { t: "Cast/splint removed?" },
+        { t: "Limb position", n: "Do NOT elevate above heart level" },
+        { t: "CK level" },
+        { t: "Urine output + myoglobinuria?" },
+      ]},
+      "Septic Arthritis": { items: [
+        { t: "Joint involved" },
+        { t: "Fever + duration" },
+        { t: "Joint aspiration done?", n: "Cell count, gram stain, culture, crystal analysis" },
+        { t: "WBC, CRP, ESR" },
+        { t: "Blood cultures drawn?" },
+        { t: "X-ray result" },
+        { t: "ROM — painful all directions?" },
+        { t: "Immunocompromised?" },
+        { t: "Recent injection or procedure at site?" },
+        { t: "Antibiotics given?" },
+      ]},
+    }
+  },
+
+  "Cardiologist": {
+    icon: "❤️",
+    cases: {
+      "STEMI": { items: [
+        { t: "Symptom onset time", n: "Door-to-balloon target <90 min" },
+        { t: "12-lead ECG with STEMI criteria", n: "ST elevation ≥1mm in ≥2 contiguous leads" },
+        { t: "High-sensitivity troponin" },
+        { t: "Aspirin 300mg given?" },
+        { t: "P2Y12 inhibitor given?", n: "Ticagrelor 180mg or clopidogrel 600mg" },
+        { t: "Anticoagulation given?", n: "Heparin / enoxaparin / bivalirudin" },
+        { t: "Hemodynamic status", n: "Killip class, BP, HR, signs of cardiogenic shock" },
+        { t: "Contraindications to fibrinolytics?" },
+        { t: "Prior PCI / CABG history" },
+        { t: "Allergies" },
+        { t: "Blood type + crossmatch" },
+        { t: "Last oral intake" },
+        { t: "Cath lab team activated?" },
+      ]},
+      "Arrhythmia": { items: [
+        { t: "12-lead ECG result", n: "Rhythm, rate, QRS width, QTc, delta wave" },
+        { t: "Hemodynamically stable?" },
+        { t: "Symptoms", n: "Palpitation, presyncope, syncope, dyspnea, chest pain" },
+        { t: "Onset time" },
+        { t: "Prior arrhythmia / AF history" },
+        { t: "Current antiarrhythmic medications" },
+        { t: "Electrolytes (K, Mg)" },
+        { t: "Thyroid function (if AF — recent result)" },
+        { t: "CHADS2-VASc score (if AF)" },
+        { t: "Cardioversion attempted?", n: "Chemical or electrical, result" },
+        { t: "Rate controlled?" },
+      ]},
+      "Aortic Dissection": { items: [
+        { t: "Onset — sudden tearing/ripping pain?" },
+        { t: "Pain location: anterior vs posterior" },
+        { t: "BP both arms — differential >20 mmHg?" },
+        { t: "Pulse deficit?" },
+        { t: "Neurological deficits?" },
+        { t: "CXR result", n: "Wide mediastinum, aortic knuckle obliteration" },
+        { t: "CT aortogram result", n: "Type A vs B, extent, branch involvement" },
+        { t: "Troponin (exclude ACS)" },
+        { t: "D-dimer" },
+        { t: "BP controlled?", n: "Target SBP 100–120 mmHg" },
+        { t: "HR controlled?", n: "Target <60 bpm — labetalol / esmolol" },
+        { t: "Blood type + crossmatch" },
+        { t: "CT/Vascular surgery notified?" },
+      ]},
+    }
+  },
+
+  "Neurologist": {
+    icon: "🧠",
+    cases: {
+      "Stroke / CVA": { items: [
+        { t: "Last known well time (CRITICAL)", n: "Exact time — determines thrombolysis eligibility window (4.5h)" },
+        { t: "NIHSS score" },
+        { t: "Focal deficits", n: "Face, arm, leg weakness; speech; vision; gait" },
+        { t: "CT head result", n: "Hemorrhage excluded?" },
+        { t: "BP reading" },
+        { t: "Blood glucose (hypoglycemia excluded?)" },
+        { t: "Anticoagulation use?", n: "Warfarin (INR), NOAC (drug, dose, last taken)" },
+        { t: "Prior stroke / TIA history" },
+        { t: "Atrial fibrillation history" },
+        { t: "IV tPA contraindications checked?" },
+        { t: "CT angiography result", n: "LVO present? — thrombectomy candidate?" },
+        { t: "Stroke team / neuro notified?" },
+      ]},
+      "Seizure": { items: [
+        { t: "Seizure type and duration" },
+        { t: "First seizure or known epilepsy?" },
+        { t: "Current AED medications + compliance" },
+        { t: "AED drug levels if available" },
+        { t: "Current GCS / post-ictal state" },
+        { t: "Status epilepticus?", n: ">5 min continuous or recurrent without recovery" },
+        { t: "Blood glucose" },
+        { t: "Electrolytes (Na, Ca, Mg)" },
+        { t: "CT head done?" },
+        { t: "Medications given to abort seizure", n: "Agent, dose, route, time" },
+        { t: "Recent infection / fever?" },
+        { t: "Alcohol use or withdrawal?" },
+      ]},
+      "Altered Consciousness": { items: [
+        { t: "GCS score (E/V/M breakdown)" },
+        { t: "Onset — acute, subacute, or chronic?" },
+        { t: "Fever?" },
+        { t: "Blood glucose" },
+        { t: "Electrolytes, renal function, LFTs, ammonia" },
+        { t: "Toxicology screen" },
+        { t: "Medication review", n: "Sedatives, opioids, anticholinergics" },
+        { t: "CT head result" },
+        { t: "LP done? CSF result?" },
+        { t: "Recent trauma?" },
+        { t: "Prior psychiatric or neurological history" },
+      ]},
+      "Meningitis / Encephalitis": { items: [
+        { t: "Fever + headache + neck stiffness triad" },
+        { t: "Kernig's / Brudzinski's sign" },
+        { t: "Rash / petechiae?" },
+        { t: "CT head done before LP?" },
+        { t: "LP result", n: "Opening pressure, WBC, glucose, protein, gram stain, culture" },
+        { t: "Blood cultures drawn?" },
+        { t: "Antibiotics started?", n: "Do NOT delay for LP if LP is delayed" },
+        { t: "Dexamethasone given before antibiotics?" },
+        { t: "Immunocompromised?", n: "Consider cryptococcal, TB, CMV, PML" },
+        { t: "GCS / neuro status" },
+        { t: "Acyclovir started?", n: "If HSV encephalitis suspected" },
+      ]},
+    }
+  },
+
+  "Intensivist": {
+    icon: "🏥",
+    cases: {
+      "Septic Shock": { items: [
+        { t: "Source of infection" },
+        { t: "Vital signs + MAP", n: "Target MAP ≥65 mmHg" },
+        { t: "Vasopressor running?", n: "Norepinephrine first-line, dose in mcg/kg/min" },
+        { t: "IV fluid resuscitation given", n: "Volume, type, hemodynamic response" },
+        { t: "Antibiotics given?", n: "Broad-spectrum, time of first dose" },
+        { t: "Blood cultures drawn before antibiotics?" },
+        { t: "Lactate level + trend" },
+        { t: "Urine output trend" },
+        { t: "Airway / intubated?" },
+        { t: "SOFA score" },
+        { t: "Hydrocortisone indicated?", n: "Refractory shock on 2 vasopressors" },
+        { t: "Central line + arterial line placed?" },
+      ]},
+      "ARDS / Respiratory Failure": { items: [
+        { t: "Cause of respiratory failure" },
+        { t: "ABG result", n: "PaO2/FiO2 ratio, pH, pCO2" },
+        { t: "Intubated? Ventilator settings?" },
+        { t: "Lung-protective ventilation?", n: "TV 6 ml/kg IBW, plateau <30 cmH2O" },
+        { t: "PEEP + FiO2 titration" },
+        { t: "CXR result" },
+        { t: "SpO2 trend" },
+        { t: "Proning considered?", n: "PaO2/FiO2 <150" },
+        { t: "NMB used?" },
+        { t: "Underlying cause treated?" },
+      ]},
+      "Poisoning / Toxicology": { items: [
+        { t: "Substance ingested — exact name + amount" },
+        { t: "Time of ingestion" },
+        { t: "Route (oral, inhaled, IV, dermal)" },
+        { t: "Vital signs + GCS" },
+        { t: "Toxidrome identified?", n: "Cholinergic, sympathomimetic, opioid, serotonin, anticholinergic" },
+        { t: "Activated charcoal given?", n: "Within 1–2h, no contraindication (no ileus, protected airway)" },
+        { t: "Antidote given?", n: "Naloxone, atropine, N-acetylcysteine, flumazenil, etc." },
+        { t: "Serum levels", n: "Paracetamol, salicylate, digoxin, lithium, alcohol" },
+        { t: "ECG — QTc, QRS width" },
+        { t: "Electrolytes + glucose + lactate" },
+        { t: "Poison control / toxicology consulted?" },
+      ]},
+    }
+  },
+
+  "Trauma surgery": {
+    icon: "🚑",
+    cases: {
+      "Blunt Abdominal Trauma": { items: [
+        { t: "Mechanism of injury" },
+        { t: "FAST exam result", n: "Morrison's, splenorenal, pelvic, pericardial windows" },
+        { t: "Hemodynamically stable?" },
+        { t: "Abdominal tenderness / peritoneal signs" },
+        { t: "CT abdomen/pelvis result", n: "Solid organ injury grade (AAST)" },
+        { t: "Hb / Hct trend" },
+        { t: "Blood type + crossmatch" },
+        { t: "MTP activated?" },
+        { t: "Other injuries identified" },
+        { t: "GCS / neuro status" },
+        { t: "Last oral intake" },
+      ]},
+      "Penetrating Trauma": { items: [
+        { t: "Mechanism — stab vs gunshot" },
+        { t: "Entry/exit wound location" },
+        { t: "Hemodynamically stable?" },
+        { t: "FAST result" },
+        { t: "Trajectory assessment" },
+        { t: "Breath sounds bilateral" },
+        { t: "Chest tube placed?" },
+        { t: "Peritoneal signs" },
+        { t: "Hb / Hct" },
+        { t: "Blood type + crossmatch" },
+        { t: "Time of injury" },
+        { t: "Last tetanus" },
+      ]},
+      "Hemorrhagic Shock": { items: [
+        { t: "Mechanism + injury" },
+        { t: "Estimated blood loss" },
+        { t: "Vital signs + shock class (I–IV)" },
+        { t: "Large-bore IV access x2 or central?" },
+        { t: "Blood products given?", n: "pRBC:FFP:Plt ratio 1:1:1" },
+        { t: "MTP activated?" },
+        { t: "TXA given?", n: "Within 3h of injury — 1g IV over 10 min" },
+        { t: "Source of bleeding identified" },
+        { t: "Hemostasis achieved or ongoing?" },
+        { t: "Lethal triad check", n: "Hypothermia, acidosis, coagulopathy" },
+        { t: "OR / IR notified?" },
+      ]},
+    }
+  },
+
+  "Neurosurgery": {
+    icon: "🧬",
+    cases: {
+      "Traumatic Brain Injury": { items: [
+        { t: "GCS at scene + current GCS" },
+        { t: "Mechanism of injury" },
+        { t: "LOC duration" },
+        { t: "CT head result", n: "EDH, SDH, contusion, DAI, midline shift, herniation" },
+        { t: "Pupil exam", n: "Size, reactivity, bilateral comparison" },
+        { t: "Focal neurological deficits" },
+        { t: "Cushing's reflex?", n: "HTN + bradycardia + irregular breathing = raised ICP" },
+        { t: "Anticoagulants / antiplatelets?", n: "Reversal given?" },
+        { t: "Seizures?" },
+        { t: "SpO2 + airway protected?" },
+        { t: "Other injuries" },
+        { t: "Last oral intake" },
+      ]},
+      "Intracranial Hemorrhage (ICH)": { items: [
+        { t: "Onset — sudden severe headache?" },
+        { t: "CT head result", n: "Location, volume (ABC/2), IVH extension" },
+        { t: "GCS + neuro exam" },
+        { t: "BP reading + trend" },
+        { t: "Anticoagulants?", n: "INR, anti-Xa level — reversal given?" },
+        { t: "Antiplatelets?" },
+        { t: "Blood glucose" },
+        { t: "Temperature" },
+        { t: "Seizure?" },
+        { t: "Airway protected?" },
+        { t: "CT angiography done?", n: "AVM, aneurysm, spot sign for expansion risk" },
+      ]},
+      "Subarachnoid Hemorrhage (SAH)": { items: [
+        { t: "'Worst headache of life' — thunderclap onset?" },
+        { t: "CT head result", n: "Fisher grade" },
+        { t: "LP result (if CT negative)", n: "Xanthochromia, RBC non-clearing" },
+        { t: "GCS + Hunt-Hess grade" },
+        { t: "CT angiography result", n: "Aneurysm — location, size" },
+        { t: "BP controlled?", n: "Target SBP <160 until aneurysm secured" },
+        { t: "Nimodipine started?", n: "60mg q4h" },
+        { t: "Seizure?" },
+        { t: "Anticoagulants?" },
+        { t: "Intubated?" },
+        { t: "Na + fluid balance", n: "Hyponatremia common — risk of vasospasm" },
+      ]},
+      "Spinal Cord Injury": { items: [
+        { t: "Mechanism of injury" },
+        { t: "Level of injury (sensory + motor)" },
+        { t: "ASIA grade", n: "A=complete, B–E=incomplete" },
+        { t: "Motor + sensory deficit below level" },
+        { t: "Bowel / bladder dysfunction?" },
+        { t: "Spinal immobilization maintained?" },
+        { t: "CT / MRI spine result" },
+        { t: "Neurogenic shock?", n: "Hypotension + bradycardia without tachycardia" },
+        { t: "MAP maintained?", n: "Target MAP 85–90 mmHg for first 7 days" },
+        { t: "Other injuries" },
+      ]},
+    }
+  },
+
+  "Urologist": {
+    icon: "🫘",
+    cases: {
+      "Testicular Torsion": { items: [
+        { t: "Onset — sudden?" },
+        { t: "Age" },
+        { t: "Testicular position", n: "High-riding, horizontal lie (bell-clapper deformity)" },
+        { t: "Scrotal US with Doppler", n: "Blood flow present? Enlarged, heterogeneous?" },
+        { t: "Nausea/vomiting" },
+        { t: "Cremasteric reflex absent?" },
+        { t: "Prior episodes?" },
+        { t: "Time from onset", n: "Viability window <6h from onset" },
+        { t: "Last oral intake" },
+      ]},
+      "Ureteral / Renal Colic": { items: [
+        { t: "Pain location and radiation", n: "Flank → groin → genitalia" },
+        { t: "Hematuria (gross or micro)?" },
+        { t: "Fever / signs of infection?", n: "Infected obstructed system = urologic emergency" },
+        { t: "Urinalysis result" },
+        { t: "Urine culture sent?" },
+        { t: "CT KUB result", n: "Stone size, location, degree of hydronephrosis" },
+        { t: "Renal function (Cr)" },
+        { t: "Single kidney or bilateral obstruction?" },
+        { t: "Pain controlled?" },
+        { t: "Antibiotics given (if infected)?" },
+      ]},
+      "Urinary Retention": { items: [
+        { t: "Duration of retention" },
+        { t: "Bladder volume (US or post-catheter drain)" },
+        { t: "Hematuria?" },
+        { t: "Known BPH or prior retention?" },
+        { t: "Neurological cause?", n: "Recent surgery, cauda equina, spinal pathology" },
+        { t: "Catheter placed?", n: "Type, size, post-drain urine output" },
+        { t: "Renal function (Cr, BUN)" },
+        { t: "Electrolytes" },
+        { t: "Causative medications?", n: "Anticholinergics, alpha-agonists, opioids" },
+      ]},
+      "Complicated UTI / Pyelonephritis": { items: [
+        { t: "Fever, rigors, flank pain" },
+        { t: "Urinalysis + urine culture sent?" },
+        { t: "WBC, CRP" },
+        { t: "Renal function" },
+        { t: "US / CT result", n: "Abscess, obstruction, emphysematous pyelonephritis?" },
+        { t: "Diabetic or immunocompromised?" },
+        { t: "Hemodynamically stable?" },
+        { t: "Blood cultures drawn?" },
+        { t: "Antibiotics given?", n: "Agent, dose, coverage" },
+      ]},
+    }
+  },
+
+  "GI MED": {
+    icon: "🫁",
+    cases: {
+      "Upper GI Bleed": { items: [
+        { t: "Hematemesis or melena?" },
+        { t: "Hemodynamically stable?", n: "HR, BP, orthostatics" },
+        { t: "Hb / Hct + trend" },
+        { t: "Resuscitation given", n: "IV fluids, blood products, volume" },
+        { t: "AIMS65 / Rockall score" },
+        { t: "NSAIDs / aspirin / anticoagulants?" },
+        { t: "Liver disease / varices history?" },
+        { t: "Coagulation profile (PT/INR, PTT)" },
+        { t: "Platelets" },
+        { t: "IV PPI given?", n: "High-dose omeprazole 80mg bolus → 8mg/h infusion" },
+        { t: "Octreotide given?", n: "If variceal bleeding suspected" },
+        { t: "Antibiotics given?", n: "Ceftriaxone if cirrhosis" },
+        { t: "Blood type + crossmatch" },
+        { t: "Last oral intake + EGD urgency" },
+      ]},
+      "Lower GI Bleed": { items: [
+        { t: "Blood character", n: "Bright red (BRBPR), maroon, melena?" },
+        { t: "Hemodynamically stable?" },
+        { t: "Hb + trend" },
+        { t: "Age + prior colonoscopy?" },
+        { t: "Anticoagulants / antiplatelets?" },
+        { t: "Coagulation profile" },
+        { t: "CT angiography result?" },
+        { t: "Blood type + crossmatch" },
+        { t: "Resuscitation status" },
+        { t: "Colonoscopy prep feasibility" },
+      ]},
+      "Pancreatitis": { items: [
+        { t: "Lipase / amylase level" },
+        { t: "Severity assessment", n: "Ranson's, BISAP score, CTSI" },
+        { t: "Etiology", n: "Gallstone (US), alcohol, hypertriglycerides, drugs" },
+        { t: "Abdominal US result" },
+        { t: "CT abdomen result", n: "Necrosis? Organized fluid collection?" },
+        { t: "Fluid resuscitation given", n: "LR preferred 250–500 ml/h" },
+        { t: "Oral intake status / NGT feeding" },
+        { t: "Pain controlled?" },
+        { t: "Fever + WBC", n: "Infected necrosis? Antibiotics?" },
+        { t: "Renal function + electrolytes" },
+        { t: "ERCP indication?", n: "Cholangitis + biliary pancreatitis" },
+      ]},
+      "Cholangitis": { items: [
+        { t: "Charcot's triad", n: "Fever + RUQ pain + jaundice" },
+        { t: "Reynolds' pentad?", n: "+ Hypotension + altered mental status" },
+        { t: "LFTs + bilirubin" },
+        { t: "CBD dilation on US?" },
+        { t: "WBC + CRP" },
+        { t: "Blood cultures drawn?" },
+        { t: "Antibiotics started?", n: "Broad gram-negative coverage" },
+        { t: "Hemodynamically stable?" },
+        { t: "Coagulation profile" },
+        { t: "ERCP urgency", n: "Emergent if severe/septic; urgent <24h if moderate" },
+        { t: "Prior biliary stent or procedure?" },
+      ]},
+    }
+  },
+
+  "Plastic Surgery": {
+    icon: "✂️",
+    cases: {
+      "Complex Laceration / Wound": { items: [
+        { t: "Mechanism and time of injury" },
+        { t: "Location and wound depth" },
+        { t: "Structures involved?", n: "Tendon, nerve, vessel, bone, joint capsule" },
+        { t: "Neurovascular check distal" },
+        { t: "Wound contamination level" },
+        { t: "Last tetanus" },
+        { t: "Wound irrigated / cleaned?" },
+        { t: "Antibiotics given?" },
+        { t: "Photos taken?" },
+        { t: "Last oral intake (if OR needed)" },
+      ]},
+      "Burns": { items: [
+        { t: "Mechanism", n: "Thermal, chemical, electrical, radiation, inhalation" },
+        { t: "TBSA (%) — rule of nines" },
+        { t: "Burn depth", n: "Superficial, partial thickness, full thickness" },
+        { t: "Inhalation injury?", n: "Facial burns, singed brows, hoarse voice, carbonaceous sputum" },
+        { t: "Airway secured?", n: "Early intubation if inhalation injury" },
+        { t: "Parkland formula fluid", n: "4 ml × kg × %TBSA; give half in first 8h" },
+        { t: "Urine output target", n: "0.5–1 ml/kg/h" },
+        { t: "Time of burn" },
+        { t: "Chemical agent (if applicable)" },
+        { t: "Circumferential burn?", n: "Escharotomy needed?" },
+      ]},
+      "Hand Injury": { items: [
+        { t: "Dominant hand?" },
+        { t: "Mechanism of injury" },
+        { t: "Occupation" },
+        { t: "Structures involved", n: "Flexor/extensor tendon, digital nerve, vessel, bone" },
+        { t: "X-ray result" },
+        { t: "Neurovascular check per digit", n: "2-point discrimination, cap refill, Allen test" },
+        { t: "FDP + FDS function per finger", n: "Test each tendon separately" },
+        { t: "Extensor tendon function" },
+        { t: "Time of injury + contamination" },
+        { t: "Last tetanus" },
+        { t: "Last oral intake" },
+        { t: "Replantation candidate (if amputation)?", n: "Wrap stump in moist gauze, ice — do NOT freeze part" },
+      ]},
+      "Necrotizing Fasciitis": { items: [
+        { t: "Location and extent of involvement" },
+        { t: "LRINEC score", n: "≥6 high risk, ≥8 very high risk" },
+        { t: "Crepitus on exam?" },
+        { t: "Gas on imaging (X-ray / CT)?" },
+        { t: "CT result" },
+        { t: "WBC, CRP, lactate, renal function" },
+        { t: "Blood cultures drawn?" },
+        { t: "Broad-spectrum antibiotics started?", n: "Cover gram+, gram−, anaerobes — vancomycin + pip-tazo + clinda" },
+        { t: "Hemodynamically stable?" },
+        { t: "Surgical debridement urgency", n: "Emergent — do not delay" },
+        { t: "Last oral intake" },
+      ]},
+    }
+  },
+
+  "Radiologist": {
+    icon: "🔬",
+    cases: {
+      "CT Brain (Stroke / Neuro)": { items: [
+        { t: "Clinical indication", n: "Stroke symptoms, altered consciousness, seizure, severe headache" },
+        { t: "Last known well time", n: "Critical for thrombolysis decision" },
+        { t: "NIHSS score" },
+        { t: "Focal neurological deficits", n: "Describe: face, arm, leg, speech, vision" },
+        { t: "GCS" },
+        { t: "BP" },
+        { t: "Blood glucose" },
+        { t: "Protocol needed", n: "Non-contrast CT only? CT + CT angio? CT perfusion?" },
+        { t: "Renal function (Cr)", n: "Required before IV contrast / CT angio" },
+        { t: "Allergies to iodinated contrast?" },
+        { t: "Prior brain imaging available for comparison?" },
+      ]},
+      "CT Pulmonary Angiography (PE)": { items: [
+        { t: "Clinical probability", n: "Wells score: Low / Moderate / High" },
+        { t: "D-dimer result" },
+        { t: "SpO2 + RR" },
+        { t: "HR + BP — hemodynamically stable?" },
+        { t: "ECG result", n: "S1Q3T3, sinus tach, new RBBB" },
+        { t: "Troponin + BNP (if high-risk PE)" },
+        { t: "Renal function (Cr)", n: "Contrast contraindicated if eGFR <30" },
+        { t: "Allergies to iodinated contrast?" },
+        { t: "Pregnant?", n: "Discuss radiation risk vs benefit" },
+        { t: "Prior DVT / PE history" },
+      ]},
+      "CT Aortogram (Dissection / Aneurysm)": { items: [
+        { t: "Clinical suspicion", n: "Sudden tearing pain, BP differential, pulse deficit" },
+        { t: "BP both arms" },
+        { t: "CXR result", n: "Wide mediastinum?" },
+        { t: "HR + hemodynamic status" },
+        { t: "Protocol needed", n: "Chest only? Chest-abdomen-pelvis? ECG-gated?" },
+        { t: "Renal function (Cr)" },
+        { t: "Allergies to iodinated contrast?" },
+        { t: "Prior aortic imaging for comparison?" },
+        { t: "BP controlled before scan?", n: "Target SBP <120 before CT" },
+      ]},
+      "CT Abdomen / Pelvis": { items: [
+        { t: "Clinical indication", n: "Acute abdomen, suspected appendicitis, bowel obstruction, mass, abscess" },
+        { t: "Pain location + duration" },
+        { t: "Fever + WBC" },
+        { t: "Peritoneal signs?" },
+        { t: "Contrast protocol needed?", n: "Oral, IV, rectal? Triple contrast? Arterial phase?" },
+        { t: "Renal function (Cr)" },
+        { t: "Allergies to iodinated contrast?" },
+        { t: "Pregnancy test (if female of reproductive age)" },
+        { t: "Metformin use?", n: "Hold 48h after contrast if eGFR borderline" },
+        { t: "Prior relevant imaging available?" },
+      ]},
+      "CT Trauma (Whole Body)": { items: [
+        { t: "Mechanism of injury" },
+        { t: "Hemodynamically stable?", n: "Unstable → OR/FAST first, not CT" },
+        { t: "GCS + level of consciousness" },
+        { t: "FAST result" },
+        { t: "Areas of clinical concern", n: "Head, c-spine, chest, abdomen, pelvis?" },
+        { t: "Renal function (Cr)", n: "If time permits" },
+        { t: "Allergies to contrast?" },
+        { t: "Spinal precautions maintained?" },
+        { t: "Other injuries noted clinically" },
+      ]},
+      "CT KUB / Urogram": { items: [
+        { t: "Clinical indication", n: "Renal colic, hematuria, hydronephrosis, ureteric stone" },
+        { t: "Pain location and radiation" },
+        { t: "Hematuria (gross or micro)?" },
+        { t: "Fever — infected obstruction?" },
+        { t: "Renal function (Cr)" },
+        { t: "Protocol needed?", n: "Non-contrast KUB? CT urogram (3-phase)?" },
+        { t: "Allergies to iodinated contrast?" },
+        { t: "Single kidney or transplant?" },
+        { t: "Prior stone history + last imaging?" },
+      ]},
+    }
+  },
+};
+
+let currentSpecialist = null;
+let currentCase = null;
+let checkStates = {};
+
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0, 0);
+}
+
+function renderSpecialists() {
+  const grid = document.getElementById('specialistGrid');
+  grid.innerHTML = '';
+  Object.entries(DATA).forEach(([name, data]) => {
+    const card = document.createElement('div');
+    card.className = 'specialist-card';
+    card.innerHTML = `<div class="icon">${data.icon}</div><div class="name">${name}</div>`;
+    card.onclick = () => selectSpecialist(name);
+    grid.appendChild(card);
+  });
+}
+
+function selectSpecialist(name) {
+  currentSpecialist = name;
+  document.getElementById('headerTitle').textContent = name;
+  document.getElementById('backBtn').style.display = 'block';
+
+  const caseList = document.getElementById('caseList');
+  caseList.innerHTML = '';
+
+  Object.entries(DATA[name].cases).forEach(([caseName, caseData]) => {
+    const card = document.createElement('div');
+    card.className = 'case-card';
+    card.innerHTML = `
+      <div>
+        <div class="case-name">${caseName}</div>
+        <div class="case-count">${caseData.items.length} checklist items</div>
+      </div>
+      <div class="arrow">›</div>
+    `;
+    card.onclick = () => selectCase(caseName);
+    caseList.appendChild(card);
+  });
+
+  showPage('pageCases');
+}
+
+function selectCase(caseName) {
+  currentCase = caseName;
+  document.getElementById('headerTitle').textContent = caseName;
+
+  const key = `${currentSpecialist}::${caseName}`;
+  if (!checkStates[key]) checkStates[key] = {};
+
+  renderChecklist(key);
+  showPage('pageChecklist');
+}
+
+function renderChecklist(key) {
+  const items = DATA[currentSpecialist].cases[currentCase].items;
+  const container = document.getElementById('checklistItems');
+  container.innerHTML = '';
+
+  items.forEach((item, i) => {
+    const checked = checkStates[key][i] || false;
+    const div = document.createElement('div');
+    div.className = 'checklist-item' + (checked ? ' checked' : '');
+    div.innerHTML = `
+      <input type="checkbox" id="item_${i}" ${checked ? 'checked' : ''}>
+      <div style="flex:1">
+        <div class="item-text${checked ? ' done' : ''}">${item.t}</div>
+        ${item.n ? `<div class="item-note${checked ? ' done' : ''}">${item.n}</div>` : ''}
+      </div>
+    `;
+    const cb = div.querySelector('input');
+    cb.addEventListener('change', (e) => { e.stopPropagation(); toggleItem(key, i, div, cb); });
+    div.addEventListener('click', (e) => {
+      if (e.target.tagName !== 'INPUT') { cb.checked = !cb.checked; toggleItem(key, i, div, cb); }
+    });
+    container.appendChild(div);
+  });
+
+  updateProgress(key);
+}
+
+function toggleItem(key, index, div, cb) {
+  checkStates[key][index] = cb.checked;
+  const textEl = div.querySelector('.item-text');
+  const noteEl = div.querySelector('.item-note');
+  if (cb.checked) {
+    div.classList.add('checked');
+    textEl.classList.add('done');
+    if (noteEl) noteEl.classList.add('done');
+  } else {
+    div.classList.remove('checked');
+    textEl.classList.remove('done');
+    if (noteEl) noteEl.classList.remove('done');
+  }
+  updateProgress(key);
+}
+
+function updateProgress(key) {
+  const total = DATA[currentSpecialist].cases[currentCase].items.length;
+  const done = Object.values(checkStates[key]).filter(Boolean).length;
+  const pct = total > 0 ? (done / total) * 100 : 0;
+
+  document.getElementById('progressBar').style.width = pct + '%';
+  document.getElementById('progressText').textContent = `${done}/${total}`;
+
+  const allDone = document.getElementById('allDone');
+  allDone.style.display = (done === total && total > 0) ? 'block' : 'none';
+}
+
+function resetChecklist() {
+  const key = `${currentSpecialist}::${currentCase}`;
+  checkStates[key] = {};
+  renderChecklist(key);
+}
+
+function goBack() {
+  const activePage = document.querySelector('.page.active').id;
+  if (activePage === 'pageCases') {
+    document.getElementById('headerTitle').textContent = 'Consult Assistant';
+    document.getElementById('backBtn').style.display = 'none';
+    showPage('pageSpecialists');
+  } else if (activePage === 'pageChecklist') {
+    document.getElementById('headerTitle').textContent = currentSpecialist;
+    showPage('pageCases');
+  }
+}
+
+renderSpecialists();
+</script>
+</body>
+</html>
